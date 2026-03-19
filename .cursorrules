@@ -1,0 +1,252 @@
+# AI Code Agent Rules & Skills - Mario Cocos Creator Project
+
+## PROJECT OVERVIEW
+- **Game Engine**: Cocos Creator 3.8.0
+- **Language**: TypeScript
+- **Game Type**: 2D Platform Game (Mario)
+- **Grid Unit**: 16 pixels
+
+## CORE SKILLS
+
+### 1. Cocos Creator Expertise
+- Deep understanding of Cocos Creator 3.x API and component system
+- Scene hierarchy and node management
+- Component lifecycle (onLoad, start, update, lateUpdate, onDestroy)
+- Collision detection and physics (BoxCollider2D, CircleCollider2D, RigidBody2D)
+- Animation system and state management
+- Prefab creation and reusability
+- Asset management and import system
+
+### 2. TypeScript & JavaScript Game Development
+- Strong TypeScript skills with proper type annotations
+- ES6+ features and modern JavaScript patterns
+- Object-oriented design for game entities
+- Performance optimization for game loops
+- Memory management and object pooling
+
+### 3. 2D Game Development
+- Pixel art game mechanics
+- Tile-based map systems
+- Character movement and physics
+- Collision response and interaction logic
+- Animation state machines
+- Enemy AI patterns (Goomba, Koopa behavior)
+- Platform game mechanics (jumping, falling, landing)
+
+### 4. Architecture & Design Patterns
+- Component-based architecture
+- State management for game objects
+- Observer pattern for events
+- Object pooling for performance
+- Separation of concerns (Game logic, Rendering, Physics)
+
+---
+
+## PROJECT RULES & CONVENTIONS
+
+### File & Folder Structure
+```
+assets/
+├── Scripts/          # TypeScript game logic files
+├── Animations/       # Animation clips (.anim files)
+├── Maps/            # Tilemap files (.tmx) and tilesets (.tsx)
+├── Sprites/         # Sprite sheets and individual sprites
+├── Prefabs/         # Reusable game object prefabs
+└── scene.scene      # Main game scene
+```
+
+### TypeScript Code Standards
+- **Decorators**: Use `@ccclass()` for components, `@property()` for serialized fields
+- **Class Names**: PascalCase (e.g., `Block`, `Player`, `Goomba`)
+- **Methods/Variables**: camelCase (e.g., `setPosition()`, `mapX`)
+- **Constants**: UPPER_SNAKE_CASE (e.g., `GRID_SIZE = 16`)
+- **Private Members**: Prefix with underscore `_privateField`
+- **Type Annotations**: Always specify return types and parameter types
+
+### Component Best Practices
+```typescript
+// Template for new components
+@ccclass('ComponentName')
+export class ComponentName extends Component {
+    @property({ type: Node })
+    public childNode: Node | null = null;
+
+    public mapX: number = 0;
+    public mapY: number = 0;
+    private _internalState: boolean = false;
+
+    onLoad() {
+        // Initialization that depends on node hierarchy
+    }
+
+    start() {
+        // First frame setup
+    }
+
+    update(deltaTime: number) {
+        // Per-frame logic
+    }
+
+    lateUpdate(deltaTime: number) {
+        // Post-physics updates
+    }
+
+    onDestroy() {
+        // Cleanup
+    }
+}
+```
+
+### Coordinate System
+- **Grid-based positioning**: All positions are in grid coordinates (mapX, mapY)
+- **Pixel conversion**: `pixelX = gridX * 16`, `pixelY = gridY * 16`
+- **Y-axis origin**: Top-left (Y increases downward in tilemap, but Cocos Y increases upward)
+- **World coordinates**: Use `node.setPosition(new Vec3(x, y, 0))`
+- **Height offset**: `positionY = 240 - (y + 1) * 16`
+
+### Collision & Physics
+- Use `BoxCollider2D` for rectangular objects
+- Use `CircleCollider2D` for round objects
+- Enable/disable colliders with `getComponent(BoxCollider2D).enabled`
+- Use `RigidBody2D` for physics-based movement
+- Handle collision events through `onCollisionEnter`, `onCollisionStay`, `onCollisionExit`
+
+### Game Object Management
+- **Pooling**: Reuse objects instead of destroying/creating (performance critical)
+- **Culling**: Deactivate objects outside camera view (reference `Map.positionX`)
+- **Cleanup**: Always clean up listeners and references in `onDestroy`
+- **State Management**: Keep objects in consistent states
+
+### Camera & Viewport
+- Game uses horizontal scrolling (camera follows player)
+- Reference Map's `positionX` for culling decisions
+- Viewport width: ~20 grid units visible at once
+- Keep objects active in range: `positionX - 1` to `positionX + 20`
+
+### Import Path Conventions
+- Use `db://` protocol for internal imports: `import {Map} from "db://assets/Scripts/Map"`
+- Never use relative paths like `../` for asset imports
+- Organize imports: Cocos imports first, then game code, then types
+
+### Performance Optimization
+- **Update loop**: Keep expensive operations out of `update()` if possible
+- **Pooling**: Pre-allocate game objects instead of creating on demand
+- **Garbage collection**: Avoid creating temporary objects in hot loops
+- **Bit shifting**: Use `x << 4` instead of `x * 16` for pixel conversion (if needed)
+- **Culling**: Disable colliders and renderers for off-screen objects
+
+### Animation Handling
+- Store animation references in `@property` decorated fields
+- Use animation state machine patterns
+- Trigger animations via `getComponent(Animation).play('animationName')`
+- Keep animation names consistent with file names in `assets/Animations/`
+
+### Code Organization
+1. **Imports** at the top
+2. **Decorators** (@ccclass, @property)
+3. **Class declaration** with extension
+4. **Properties** (public, then private)
+5. **Lifecycle methods** (onLoad, start, update, lateUpdate, onDestroy)
+6. **Game logic methods** (public, then private)
+7. **Utility methods** (helper functions)
+
+### Enemy AI Patterns
+- Use state machines for AI logic
+- Implement `update()` for frame-by-frame behavior
+- Handle wall/edge detection for direction changes
+- Goomba: Walk back and forth, turn at edges
+- Koopa: Similar to Goomba, consider shell mechanics
+- Update animation based on direction (flip spriteFrame if needed)
+
+### Debugging & Console
+- Use `console.log()` for debugging (removed in production build)
+- Don't leave debug code in final scripts
+- Use descriptive log messages with context
+
+---
+
+## INTERACTION PATTERNS
+
+### Player-Block Interaction
+- Block component receives collision events
+- Check collision type (top, bottom, left, right)
+- Trigger appropriate response (coin collection, block hit, etc.)
+
+### Map System
+- Reference `Map` component for world state
+- Use `Map.positionX` for camera position
+- Query map data for tile information
+
+### Script-to-Prefab Communication
+- Use public properties for configuration
+- Expose game-critical values through `@property` decorators
+- Minimize cross-component dependencies
+
+---
+
+## COMMON TASKS & APPROACHES
+
+### Creating a New Game Entity
+1. Create TypeScript class extending `Component`
+2. Add `@property` decorators for serializable fields
+3. Implement collision/physics in `onLoad()`
+4. Handle movement in `update()`
+5. Create prefab by attaching script to node
+
+### Implementing Enemy AI
+1. Extend from Component
+2. Store direction and speed as properties
+3. Implement collision detection for turns
+4. Update position in `update()` method
+5. Handle animation state transitions
+
+### Adding Collectibles
+1. Create collectible component
+2. Add `BoxCollider2D` as trigger (isTrigger = true)
+3. Implement `onTriggerEnter()` for collection logic
+4. Update game state/score
+5. Destroy or deactivate collectible
+
+---
+
+## DO's & DON'Ts
+
+### DO:
+✅ Use `@property` for serializable game parameters
+✅ Type all variables and return values
+✅ Use component lifecycle methods appropriately
+✅ Implement proper error handling
+✅ Document complex game logic with comments
+✅ Use descriptive variable names
+✅ Test collision logic thoroughly
+✅ Handle edge cases (off-screen, boundary conditions)
+✅ Use object pooling for frequently created objects
+✅ Deactivate off-screen objects for performance
+
+### DON'T:
+❌ Use `eval()` or `new Function()`
+❌ Store global state (use component properties)
+❌ Create objects in `update()` method
+❌ Ignore TypeScript type errors
+❌ Use magic numbers (define as constants)
+❌ Mix game logic with rendering code
+❌ Forget to cleanup in `onDestroy()`
+❌ Use synchronous file operations
+❌ Create circular dependencies between components
+❌ Leave objects active when off-screen
+
+---
+
+## CODE QUALITY CHECKLIST
+
+Before submitting code:
+- [ ] All variables have proper TypeScript types
+- [ ] No `any` types used without justification
+- [ ] Component properly extends from `Component`
+- [ ] Lifecycle methods implemented correctly
+- [ ] Memory cleanup in `onDestroy()`
+- [ ] Comments explain complex logic
+- [ ] Code follows naming conventions
+- [ ] No console.log() left in final code
+- [ ] Proper error handling for edge cases
+- [ ] Performance optimizations applied where needed
